@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do App</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --danger: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --border: #334155;
+        --accent: #818cf8;
+        --accent-hover: #a5b4fc;
+        --danger: #f87171;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 48px 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      padding: 28px;
+      height: fit-content;
+    }
+    h1 { margin: 0 0 20px; font-size: 1.8rem; }
+    form { display: flex; gap: 8px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+    }
+    input[type="text"]:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    button {
+      cursor: pointer;
+      font: inherit;
+      border: none;
+      border-radius: 8px;
+    }
+    .add-btn {
+      padding: 0 20px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .add-btn:hover { background: var(--accent-hover); }
+    .filters {
+      display: flex;
+      gap: 6px;
+      margin: 20px 0 8px;
+    }
+    .filters button {
+      padding: 6px 12px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .filters button.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    li input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    li .text {
+      flex: 1;
+      word-break: break-word;
+      cursor: text;
+    }
+    li.done .text { text-decoration: line-through; color: var(--muted); }
+    li .edit-input { flex: 1; padding: 6px 8px; }
+    li .delete {
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.2rem;
+      padding: 2px 8px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    li:hover .delete, li .delete:focus { opacity: 1; }
+    li .delete:hover { color: var(--danger); }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 0;
+    }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .clear-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 4px 6px;
+    }
+    .clear-btn:hover { color: var(--danger); }
+    .hint { margin-top: 14px; font-size: 0.8rem; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>📝 My To-Do List</h1>
+
+    <form id="todo-form">
+      <input id="todo-input" type="text" placeholder="What needs to be done?" autocomplete="off" maxlength="200" autofocus>
+      <button class="add-btn" type="submit">Add</button>
+    </form>
+
+    <div class="filters" role="tablist">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="active">Active</button>
+      <button data-filter="completed">Completed</button>
+    </div>
+
+    <ul id="todo-list"></ul>
+    <p id="empty" class="empty" hidden></p>
+
+    <footer>
+      <span id="count"></span>
+      <button id="clear-completed" class="clear-btn">Clear completed</button>
+    </footer>
+    <p class="hint">Double-click a task to edit it. Your tasks are saved in this browser.</p>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "todo-app-items";
+    const form = document.getElementById("todo-form");
+    const input = document.getElementById("todo-input");
+    const list = document.getElementById("todo-list");
+    const emptyMsg = document.getElementById("empty");
+    const countEl = document.getElementById("count");
+    const clearBtn = document.getElementById("clear-completed");
+    const filterButtons = document.querySelectorAll(".filters button");
+
+    let todos = load();
+    let filter = "all";
+
+    function load() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    }
+
+    function addTodo(text) {
+      todos.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2), text, done: false });
+      save();
+      render();
+    }
+
+    function updateTodo(id, changes) {
+      todos = todos.map(t => (t.id === id ? { ...t, ...changes } : t));
+      save();
+      render();
+    }
+
+    function deleteTodo(id) {
+      todos = todos.filter(t => t.id !== id);
+      save();
+      render();
+    }
+
+    function startEditing(li, todo) {
+      const textEl = li.querySelector(".text");
+      const editInput = document.createElement("input");
+      editInput.type = "text";
+      editInput.className = "edit-input";
+      editInput.value = todo.text;
+      editInput.maxLength = 200;
+      li.replaceChild(editInput, textEl);
+      editInput.focus();
+      editInput.select();
+
+      let finished = false;
+      const finish = (commit) => {
+        if (finished) return;
+        finished = true;
+        const value = editInput.value.trim();
+        if (!commit) return render();
+        if (value) updateTodo(todo.id, { text: value });
+        else deleteTodo(todo.id);
+      };
+      editInput.addEventListener("keydown", e => {
+        if (e.key === "Enter") finish(true);
+        if (e.key === "Escape") finish(false);
+      });
+      editInput.addEventListener("blur", () => finish(true));
+    }
+
+    function render() {
+      const visible = todos.filter(t =>
+        filter === "active" ? !t.done : filter === "completed" ? t.done : true
+      );
+
+      list.replaceChildren();
+      for (const todo of visible) {
+        const li = document.createElement("li");
+        if (todo.done) li.classList.add("done");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = todo.done;
+        checkbox.setAttribute("aria-label", "Mark complete");
+        checkbox.addEventListener("change", () => updateTodo(todo.id, { done: checkbox.checked }));
+
+        const span = document.createElement("span");
+        span.className = "text";
+        span.textContent = todo.text; // textContent prevents HTML injection
+        span.addEventListener("dblclick", () => startEditing(li, todo));
+
+        const del = document.createElement("button");
+        del.className = "delete";
+        del.textContent = "✕";
+        del.setAttribute("aria-label", "Delete task");
+        del.addEventListener("click", () => deleteTodo(todo.id));
+
+        li.append(checkbox, span, del);
+        list.appendChild(li);
+      }
+
+      const messages = {
+        all: "No tasks yet — add one above! 🎉",
+        active: "Nothing left to do. Nice work! ✅",
+        completed: "No completed tasks yet.",
+      };
+      emptyMsg.hidden = visible.length > 0;
+      emptyMsg.textContent = messages[filter];
+
+      const remaining = todos.filter(t => !t.done).length;
+      countEl.textContent = `${remaining} item${remaining === 1 ? "" : "s"} left`;
+      clearBtn.hidden = !todos.some(t => t.done);
+    }
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      addTodo(text);
+      input.value = "";
+      input.focus();
+    });
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        filter = btn.dataset.filter;
+        filterButtons.forEach(b => b.classList.toggle("active", b === btn));
+        render();
+      });
+    });
+
+    clearBtn.addEventListener("click", () => {
+      todos = todos.filter(t => !t.done);
+      save();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

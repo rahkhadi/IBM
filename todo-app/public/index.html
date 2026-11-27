@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To-Do App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <h1>📝 My Tasks</h1>
+
+    <!-- New task form -->
+    <form id="task-form" class="card new-task">
+      <input name="title" type="text" placeholder="Task title *" maxlength="200" required autocomplete="off">
+      <textarea name="description" rows="2" placeholder="Description (optional)" maxlength="5000"></textarea>
+      <div class="row">
+        <label class="field">
+          <span>Deadline</span>
+          <input name="deadline" type="datetime-local">
+        </label>
+        <label class="field">
+          <span>Attachments (max 5, 10 MB each)</span>
+          <input name="attachments" type="file" multiple>
+        </label>
+      </div>
+      <button class="primary" type="submit">Add task</button>
+    </form>
+
+    <p id="error" class="error" hidden></p>
+
+    <div class="toolbar">
+      <div class="filters">
+        <button data-filter="all" class="active">All</button>
+        <button data-filter="active">Active</button>
+        <button data-filter="overdue">Overdue</button>
+        <button data-filter="completed">Completed</button>
+      </div>
+      <span id="count" class="muted"></span>
+    </div>
+
+    <ul id="task-list"></ul>
+    <p id="empty" class="empty" hidden></p>
+
+    <footer>
+      <button id="clear-completed" class="link danger" hidden>Clear completed</button>
+    </footer>
+  </main>
+
+  <!-- Template for a single task -->
+  <template id="task-template">
+    <li class="card task">
+      <div class="task-main">
+        <input type="checkbox" class="toggle" aria-label="Mark complete">
+        <div class="task-body">
+          <div class="task-head">
+            <h3 class="title"></h3>
+            <span class="deadline"></span>
+          </div>
+          <p class="description"></p>
+          <ul class="attachments"></ul>
+        </div>
+      </div>
+      <div class="actions">
+        <label class="link">📎 Attach<input type="file" class="attach-input" multiple hidden></label>
+        <button class="link edit">✏️ Edit</button>
+        <button class="link danger delete">🗑 Delete</button>
+      </div>
+    </li>
+  </template>
+
+  <!-- Template for the inline edit form -->
+  <template id="edit-template">
+    <form class="edit-form">
+      <input name="title" type="text" maxlength="200" required>
+      <textarea name="description" rows="3" maxlength="5000" placeholder="Description"></textarea>
+      <label class="field">
+        <span>Deadline</span>
+        <input name="deadline" type="datetime-local">
+      </label>
+      <div class="row end">
+        <button type="button" class="link cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
